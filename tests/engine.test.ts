@@ -210,4 +210,64 @@ describe('GameEngine integration', () => {
     expect(calculateMissionRank(8500, 20)).toBe('B');
     expect(calculateMissionRank(3000, 50)).toBe('C');
   });
+
+  it('triggers and clears missile warning events for incoming enemy missiles', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    const state = engine.getState();
+
+    state.projectiles.push({
+      id: engine.allocateId(),
+      owner: 'enemy',
+      kind: 'missile',
+      position: vec3(0, 4, -90),
+      velocity: vec3(0, 0, 100),
+      damage: 16,
+      radius: 1.8,
+      life: 0.05,
+      maxLife: 2,
+      targetId: null,
+      reflected: false,
+      trail: [],
+    });
+
+    const warnOn = engine.step(createNeutralInput(), 1 / 60);
+    expect(state.missileWarning).toBe(true);
+    expect(warnOn).toContainEqual({ type: 'missile_warning', active: true });
+
+    // Advance until missile expires
+    let warnOffSeen = false;
+    for (let i = 0; i < 6; i++) {
+      const evs = engine.step(createNeutralInput(), 1 / 60);
+      if (evs.some((e) => e.type === 'missile_warning' && !e.active)) {
+        warnOffSeen = true;
+      }
+    }
+    expect(state.missileWarning).toBe(false);
+    expect(warnOffSeen).toBe(true);
+  });
+
+  it('grants brief invulnerability after obstacle damage to prevent multi-frame instant death', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    const state = engine.getState();
+
+    state.obstacles.push({
+      id: engine.allocateId(),
+      kind: 'asteroid',
+      position: { ...state.player.position },
+      scale: vec3(5, 5, 5),
+      radius: 5,
+      rotation: vec3(0, 0, 0),
+    });
+
+    const firstEvents = engine.step(createNeutralInput(), 1 / 60);
+    expect(firstEvents.some((e) => e.type === 'player_hit')).toBe(true);
+    const shieldAfterFirst = state.player.shield;
+
+    // Immediate next frame while still overlapping should not deal additional damage
+    const secondEvents = engine.step(createNeutralInput(), 1 / 60);
+    expect(secondEvents.some((e) => e.type === 'player_hit')).toBe(false);
+    expect(state.player.shield).toBe(shieldAfterFirst);
+  });
 });

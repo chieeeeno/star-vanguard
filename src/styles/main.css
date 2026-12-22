@@ -561,7 +561,7 @@ body,
 
   .hud-bottom {
     justify-content: center;
-    margin-bottom: 130px;
+    margin-bottom: 138px;
   }
 
   .hud-quick-toggles {
@@ -571,7 +571,69 @@ body,
   }
 
   .radio-box {
-    bottom: 245px;
+    bottom: 248px;
+  }
+}
+
+/* Compact landscape layout for mobile phones */
+@media (max-height: 500px) {
+  .hud-radar-panel canvas {
+    width: 72px;
+    height: 72px;
+  }
+
+  .hud-score-panel {
+    padding: 5px 10px;
+    min-width: 105px;
+  }
+
+  .hud-value {
+    font-size: 16px;
+  }
+
+  .hud-mission-panel {
+    padding: 5px 10px;
+  }
+
+  .boss-hud {
+    top: 62px;
+    padding: 5px 10px;
+  }
+
+  .hud-bottom {
+    margin-bottom: 8px;
+  }
+
+  .hud-status-panel {
+    width: 225px;
+    padding: 6px 10px;
+    gap: 4px;
+  }
+
+  .radio-box {
+    bottom: 82px;
+    padding: 6px 10px;
+    width: min(390px, 56vw);
+  }
+
+  .radio-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 9px;
+  }
+
+  .radio-message {
+    font-size: 11px;
+  }
+
+  .touch-action-cluster {
+    grid-template-columns: repeat(2, 58px);
+    gap: 8px;
+  }
+
+  .touch-btn {
+    width: 58px;
+    height: 58px;
   }
 }
 
