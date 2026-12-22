@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>STAR VANGUARD — 3D Tactical Space & Sky Shooter</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Tactical HUD Overlay -->
+      <div id="hud" class="hud hidden">
+        <!-- Top Telemetry Bar -->
+        <div class="hud-top">
+          <div class="hud-panel hud-score-panel">
+            <div class="hud-label">SCORE</div>
+            <div id="hud-score" class="hud-value">000000</div>
+            <div id="hud-combo" class="hud-combo hidden">x1.0</div>
+          </div>
+
+          <div class="hud-panel hud-mission-panel">
+            <div id="hud-phase" class="hud-phase">PHASE 1 // CRIMSON CANYON</div>
+            <div id="hud-mode-badge" class="hud-mode-badge rail">RAIL CORRIDOR</div>
+            <div class="hud-progress-track">
+              <div id="hud-progress-bar" class="hud-progress-bar"></div>
+            </div>
+          </div>
+
+          <div class="hud-panel hud-radar-panel">
+            <canvas id="radar-canvas" width="110" height="110"></canvas>
+            <div class="hud-radar-label">TAC-RADAR</div>
+          </div>
+        </div>
+
+        <!-- Boss Health Bar (Phase 3) -->
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-title">ORBITAL FORTRESS // AEGIS-01</div>
+          <div class="boss-sub" id="boss-sub">DESTROY 4 SHIELD GENERATORS</div>
+          <div class="boss-bar-outer">
+            <div id="boss-bar-inner" class="boss-bar-inner"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic 2D Projection Layer (Reticle, Lock-on Boxes, Off-screen Arrows) -->
+        <div id="hud-projection-layer" class="hud-projection-layer">
+          <div id="reticle" class="reticle">
+            <div class="reticle-ring"></div>
+            <div class="reticle-dot"></div>
+            <div id="reticle-lock-count" class="reticle-lock-count hidden">LOCK 0</div>
+          </div>
+          <div id="target-markers"></div>
+        </div>
+
+        <!-- Alert Banner (Mode Switch / Missile Warning / Phase Clear) -->
+        <div id="alert-banner" class="alert-banner hidden"></div>
+
+        <!-- Radio Comms Window (Star Fox x Ace Combat Style) -->
+        <div id="radio-box" class="radio-box hidden">
+          <div id="radio-avatar" class="radio-avatar">
+            <span id="radio-callsign-badge">AWACS</span>
+          </div>
+          <div class="radio-content">
+            <div id="radio-speaker" class="radio-speaker">AWACS OVERLORD</div>
+            <div id="radio-message" class="radio-message"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Aircraft Telemetry -->
+        <div class="hud-bottom">
+          <div class="hud-panel hud-status-panel">
+            <div class="meter-row">
+              <span class="meter-label">SHIELD</span>
+              <div class="meter-bar">
+                <div id="hud-shield-bar" class="meter-fill shield"></div>
+              </div>
+              <span id="hud-shield-val" class="meter-val">100</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-label">BOOST</span>
+              <div class="meter-bar">
+                <div id="hud-boost-bar" class="meter-fill boost"></div>
+              </div>
+              <span id="hud-boost-val" class="meter-val">100</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-label">WEAPON</span>
+              <span id="hud-weapon-tier" class="weapon-badge">TWIN LASER</span>
+              <span id="hud-speed-val" class="speed-badge">SPD 120</span>
+            </div>
+          </div>
+
+          <div class="hud-quick-toggles">
+            <button id="btn-autofire" class="mini-btn active" type="button">AUTO: ON</button>
+            <button id="btn-mute" class="mini-btn" type="button">SFX: ON</button>
+            <button id="btn-pause" class="mini-btn" type="button">PAUSE</button>
+          </div>
+        </div>
+
+        <!-- Mobile Touch Controls -->
+        <div id="touch-controls" class="touch-controls">
+          <div id="touch-stick-zone" class="touch-stick-zone">
+            <div id="touch-stick-base" class="touch-stick-base hidden">
+              <div id="touch-stick-knob" class="touch-stick-knob"></div>
+            </div>
+            <div class="touch-hint">DRAG TO FLY</div>
+          </div>
+
+          <div class="touch-action-cluster">
+            <button id="touch-missile" class="touch-btn touch-btn-missile" type="button">
+              <span class="touch-btn-title">MSL</span>
+              <span class="touch-btn-sub">LOCK</span>
+            </button>
+            <button id="touch-roll" class="touch-btn touch-btn-roll" type="button">
+              <span class="touch-btn-title">ROLL</span>
+              <span class="touch-btn-sub">REFLECT</span>
+            </button>
+            <button id="touch-boost" class="touch-btn touch-btn-boost" type="button">
+              <span class="touch-btn-title">BOOST</span>
+            </button>
+            <button id="touch-brake" class="touch-btn touch-btn-brake" type="button">
+              <span class="touch-btn-title">BRAKE</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Title Overlay -->
+      <div id="screen-title" class="overlay-screen">
+        <div class="title-card">
+          <div class="title-eyebrow">TACTICAL 3D RAIL &amp; ALL-RANGE SHOOTER</div>
+          <h1 class="title-logo">STAR VANGUARD</h1>
+          <p class="title-desc">
+            紅蓮の渓谷から成層圏、そして軌道要塞 AEGIS へ。<br />
+            バレルロールで弾幕を弾き返し、マルチロックミサイルで敵編隊を撃破せよ。
+          </p>
+
+          <div class="controls-grid">
+            <div class="control-box">
+              <h3>PC CONTROLS</h3>
+              <ul>
+                <li><span>WASD / 矢印 / マウス</span> 操縦＆照準</li>
+                <li><span>左クリック / SPACE</span> レーザー発射</li>
+                <li><span>右クリック / F</span> マルチロックミサイル</li>
+                <li><span>Q / E / C</span> バレルロール（弾き返し）</li>
+                <li><span>SHIFT / CTRL</span> ブースト / エアブレーキ</li>
+              </ul>
+            </div>
+            <div class="control-box">
+              <h3>MOBILE CONTROLS</h3>
+              <ul>
+                <li><span>左画面ドラッグ</span> 操縦＆自動照準</li>
+                <li><span>オートショット</span> デフォルトONで快適射撃</li>
+                <li><span>MSL ボタン</span> 長押しロック→離して斉射</li>
+                <li><span>ROLL ボタン</span> バレルロール弾き返し</li>
+                <li><span>BOOST / BRAKE</span> 速度制御＆回避</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <button id="btn-start" class="primary-btn" type="button">SORTIE // 出撃する</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="screen-pause" class="overlay-screen hidden">
+        <div class="result-card">
+          <div class="title-eyebrow">SYSTEM PAUSED</div>
+          <h2 class="result-title">MISSION STANDBY</h2>
+          <div class="title-actions">
+            <button id="btn-resume" class="primary-btn" type="button">RESUME // 再開</button>
+            <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Overlay -->
+      <div id="screen-result" class="overlay-screen hidden">
+        <div class="result-card">
+          <div id="result-eyebrow" class="title-eyebrow">MISSION COMPLETE</div>
+          <h2 id="result-title" class="result-title">VICTORY</h2>
+          <div id="result-rank" class="result-rank">S</div>
+
+          <div class="result-stats">
+            <div class="stat-item">
+              <span>TOTAL SCORE</span>
+              <strong id="result-score">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>ENEMIES DESTROYED</span>
+              <strong id="result-kills">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>MAX COMBO</span>
+              <strong id="result-combo">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>SHOTS REFLECTED</span>
+              <strong id="result-reflected">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>RINGS CLEARED</span>
+              <strong id="result-rings">0</strong>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <button id="btn-retry" class="primary-btn" type="button">PLAY AGAIN // 再出撃</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
